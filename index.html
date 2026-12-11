@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10121b">
+<link rel="manifest" href="manifest.json">
+<title>Clip Chor AI</title>
+<style>
+:root{color-scheme:dark;--bg:#10121b;--panel:#1b1f2d;--muted:#a5abc0;--accent:#a78bfa;--line:#30364a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7fb;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:680px;margin:auto;padding:22px 16px 50px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:21px;font-weight:850;letter-spacing:.3px}.logo span{color:var(--accent)}.tag{font-size:11px;color:#c4b5fd;border:1px solid #514477;padding:6px 9px;border-radius:20px}
+h1{font-size:29px;line-height:1.12;margin:8px 0}.sub{color:var(--muted);line-height:1.5;margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.label{font-size:13px;color:#c6c9d7;font-weight:650;margin-bottom:9px;display:block}
+input[type=url],input[type=number]{width:100%;background:#111522;color:white;border:1px solid var(--line);padding:13px;border-radius:11px;font-size:14px}
+button,.filelabel{border:0;border-radius:12px;padding:13px 15px;background:var(--accent);color:#171322;font-weight:750;font-size:14px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px}
+button.secondary{background:#292e40;color:#f4f2ff;border:1px solid #444b62}
+button:disabled{opacity:.45;cursor:not-allowed}.wide{width:100%;margin-top:10px}
+input[type=file]{display:none}.hint{font-size:12px;color:var(--muted);line-height:1.45;margin-top:9px}
+video{width:100%;max-height:340px;background:#080a10;border-radius:12px;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{min-width:0}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.status{font-size:13px;color:#c4b5fd;margin-top:10px;min-height:18px}
+.timeline{height:7px;background:#353b50;border-radius:20px;margin:15px 0;overflow:hidden}.timeline div{height:100%;width:0;background:var(--accent)}
+.cliprow{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:12px 0;font-size:13px}
+.small{font-size:11px;color:var(--muted)}.sectiontitle{font-size:17px;font-weight:750;margin:0 0 4px}
+footer{text-align:center;color:#777f98;font-size:11px;padding:18px 0}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="logo">CLIP <span>CHOR</span> AI</div><div class="tag">IPHONE MVP</div></div>
+ <h1>Long video se<br>short clips banao.</h1>
+ <p class="sub">Gaming • Podcasts • YouTube — import karo, moments select karo, aur apne Shorts plan karo.</p>
+
+ <section class="card">
+  <div class="sectiontitle">1. Video add karo</div>
+  <p class="hint">iPhone se video upload karke manual clipping abhi test kar sakte ho.</p>
+  <label class="filelabel wide" for="videoFile">＋ Choose video from iPhone</label>
+  <input id="videoFile" type="file" accept="video/*">
+  <div style="margin-top:16px">
+   <label class="label" for="videoUrl">YouTube link (source reference)</label>
+   <input id="videoUrl" type="url" placeholder="https://youtube.com/watch?v=...">
+   <p class="hint">YouTube link ko directly download/cut karna abhi connected nahi hai. Iske liye authorized video access/backend integration lagega.</p>
+  </div>
+  <video id="player" controls playsinline hidden></video>
+  <div id="videoStatus" class="status">No video selected.</div>
+ </section>
+
+ <section class="card">
+  <div class="sectiontitle">2. Manual clip editor</div>
+  <p class="hint">Video select karne ke baad start aur end time set karo.</p>
+  <div class="grid">
+   <div class="field"><label class="label" for="start">Start (seconds)</label><input id="start" type="number" min="0" step="0.1" value="0"></div>
+   <div class="field"><label class="label" for="end">End (seconds)</label><input id="end" type="number" min="0" step="0.1" value="30"></div>
+  </div>
+  <div class="timeline"><div id="progress"></div></div>
+  <div class="row">
+   <button class="secondary" id="previewBtn" disabled>▶ Preview clip</button>
+   <button id="addClipBtn" disabled>＋ Add clip</button>
+  </div>
+  <div id="editStatus" class="status">Choose a video to enable editing.</div>
+ </section>
+
+ <section class="card">
+  <div class="sectiontitle">3. Your clip list</div>
+  <p class="hint">Yahan tumhare selected moments ki edit list banegi.</p>
+  <div id="clips"><div class="small">No clips added yet.</div></div>
+ </section>
+
+ <section class="card">
+  <div class="sectiontitle">AI auto-clipping (next integration)</div>
+  <p class="hint">AI transcript, scene changes, reactions aur exciting speech analyze karke highlight candidates suggest karega. Is starter build mein AI analysis abhi connected nahi hai.</p>
+  <button class="wide" id="aiBtn" disabled>✦ Find best moments — coming next</button>
+ </section>
+ <footer>Clip Chor AI • Early iPhone prototype</footer>
+</main>
+<script>
+const file=document.getElementById('videoFile'), player=document.getElementById('player');
+const start=document.getElementById('start'), end=document.getElementById('end');
+const preview=document.getElementById('previewBtn'), add=document.getElementById('addClipBtn');
+const status=document.getElementById('videoStatus'), editStatus=document.getElementById('editStatus');
+const progress=document.getElementById('progress'); let objectUrl=null, clips=[];
+file.addEventListener('change',()=>{
+ const f=file.files[0]; if(!f)return;
+ if(objectUrl)URL.revokeObjectURL(objectUrl);
+ objectUrl=URL.createObjectURL(f); player.src=objectUrl; player.hidden=false;
+ player.onloadedmetadata=()=>{start.value=0;end.value=Math.min(30,player.duration).toFixed(1);status.textContent=`Loaded: ${f.name} • ${player.duration.toFixed(1)} seconds`;preview.disabled=false;add.disabled=false;editStatus.textContent='Set start/end and preview your selected section.';};
+});
+preview.addEventListener('click',()=>{
+ const a=Number(start.value),b=Number(end.value);
+ if(!valid(a,b))return; player.currentTime=a;player.play();
+ const stop=()=>{if(player.currentTime>=b){player.pause();player.removeEventListener('timeupdate',stop);}};
+ player.addEventListener('timeupdate',stop);
+});
+function valid(a,b){if(!player.src||a<0||b<=a||b>player.duration){editStatus.textContent='Please enter a valid range within the video duration.';return false;}return true;}
+add.addEventListener('click',()=>{
+ const a=Number(start.value),b=Number(end.value);if(!valid(a,b))return;
+ clips.push({a,b});render();editStatus.textContent='Clip range added to your edit list.';
+});
+function render(){
+ const root=document.getElementById('clips');root.innerHTML='';
+ if(!clips.length){root.innerHTML='<div class="small">No clips added yet.</div>';return;}
+ clips.forEach((c,i)=>{const d=document.createElement('div');d.className='cliprow';d.innerHTML=`<span><b>Clip ${String(i+1).padStart(2,'0')}</b><br><span class="small">${c.a.toFixed(1)}s – ${c.b.toFixed(1)}s • ${(c.b-c.a).toFixed(1)} sec</span></span>`;const btn=document.createElement('button');btn.className='secondary';btn.textContent='Remove';btn.onclick=()=>{clips.splice(i,1);render();};d.appendChild(btn);root.appendChild(d);});
+}
+player.addEventListener('timeupdate',()=>{if(player.duration)progress.style.width=(player.currentTime/player.duration*100)+'%';});
+</script>
+</body>
+</html>

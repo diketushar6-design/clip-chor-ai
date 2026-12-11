@@ -1,0 +1,8 @@
+{
+  "name": "Clip Chor AI",
+  "short_name": "Clip Chor",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#10121b",
+  "theme_color": "#10121b"
+}
